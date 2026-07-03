@@ -1,0 +1,36 @@
+name: HK Vessel Realtime Monitor
+
+on:
+  schedule:
+    # 每 30 分鐘在雲端自動執行一次 (UTC 時間比香港慢 8 小時)
+    - cron: '*/30 * * * *'
+  workflow_dispatch: # 允許你隨時手動點擊執行測試
+
+jobs:
+  run-monitor:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-data: '3.10'
+
+    - name: Install Dependencies
+      run: pip install requests
+
+    - name: Run Monitor Script
+      env:
+        TG_TOKEN: ${{ secrets.TG_TOKEN }}
+        TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+      run: python vessel_monitor.py
+
+    - name: Commit and Push History File
+      run: |
+        git config --global user.name "VesselBot"
+        git config --global user.email "bot@github.com"
+        git add notified_vessels.txt || true
+        git commit -m "Update monitored vessels history" || true
+        git push || true
